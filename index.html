@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="tg" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Фалсафаи Зардуштия — 3D Тест</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Cyrillic support) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: '#0A192F',
+                        navyDeep: '#050D1A',
+                        gold: {
+                            200: '#FEF08A',
+                            300: '#FDE047',
+                            400: '#FBBF24',
+                            500: '#D4AF37',
+                        },
+                        electric: '#00A8FF',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at 18% 15%, #11294D 0%, #0A192F 52%, #050D1A 100%);
+            color: #F8FAFC;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #particles-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.18;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glass-panel {
+            background: rgba(10, 25, 47, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            box-shadow:
+                0 24px 55px -14px rgba(0, 0, 0, 0.78),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .text-gold-gradient {
+            background: linear-gradient(135deg, #FEF08A 0%, #D4AF37 46%, #00A8FF 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* 3D Square Tiles with Flip */
+        .tiles-perspective {
+            perspective: 1200px;
+        }
+
+        .tile-3d-wrap {
+            perspective: 1000px;
+            aspect-ratio: 1 / 1;
+        }
+
+        .tile-3d-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .tile-3d-wrap.is-flipped .tile-3d-inner {
+            transform: rotateY(180deg);
+        }
+
+        .tile-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+
+        .tile-front {
+            background: linear-gradient(145deg, rgba(17, 41, 77, 0.94), rgba(5, 13, 26, 0.98));
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            box-shadow:
+                0 12px 0 rgba(3, 8, 18, 0.95),
+                0 20px 30px -10px rgba(0, 0, 0, 0.8),
+                inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .tile-3d-wrap:not(.tile-done):hover .tile-front {
+            transform: translateY(-7px);
+            border-color: #00A8FF;
+            box-shadow:
+                0 18px 0 rgba(3, 8, 18, 0.9),
+                0 28px 40px -10px rgba(0, 168, 255, 0.38),
+                inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        .tile-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(145deg, rgba(0, 168, 255, 0.22), rgba(10, 25, 47, 0.96));
+            border: 1px solid rgba(0, 168, 255, 0.65);
+            box-shadow: 0 10px 25px -8px rgba(0, 168, 255, 0.35);
+        }
+
+        .tile-done.tile-perfect .tile-front {
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.32), rgba(6, 78, 59, 0.9));
+            border-color: rgba(52, 211, 153, 0.8);
+            box-shadow: 0 10px 0 rgba(6, 44, 34, 0.95), 0 18px 28px -8px rgba(16, 185, 129, 0.35);
+        }
+
+        .tile-done.tile-partial .tile-front {
+            background: linear-gradient(145deg, rgba(212, 175, 55, 0.32), rgba(113, 63, 18, 0.9));
+            border-color: rgba(251, 191, 36, 0.8);
+            box-shadow: 0 10px 0 rgba(66, 32, 6, 0.95), 0 18px 28px -8px rgba(251, 191, 36, 0.32);
+        }
+
+        .tile-done.tile-zero .tile-front {
+            background: linear-gradient(145deg, rgba(239, 68, 68, 0.28), rgba(127, 29, 29, 0.9));
+            border-color: rgba(248, 113, 113, 0.78);
+            box-shadow: 0 10px 0 rgba(69, 10, 10, 0.95), 0 18px 28px -8px rgba(239, 68, 68, 0.32);
+        }
+
+        .view-section {
+            display: none;
+            animation: viewFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .view-section.active {
+            display: block;
+        }
+        @keyframes viewFade {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: perspective(1000px) rotateX(-10deg) scale(0.94); }
+            to { opacity: 1; transform: perspective(1000px) rotateX(0deg) scale(1); }
+        }
+        .modal-pop {
+            animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #050D1A; }
+        ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.35); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 168, 255, 0.65); }
+
+        @media print {
+            body { background: #fff !important; color: #000 !important; }
+            .no-print, #particles-canvas, .glow-orb { display: none !important; }
+            .glass-panel { background: #fff !important; color: #000 !important; border: 1px solid #999 !important; box-shadow: none !important; }
+            th, td { border: 1px solid #999 !important; color: #000 !important; }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-electric/30 selection:text-white flex flex-col">
+
+    <!-- Background Particles & Orbs -->
+    <canvas id="particles-canvas"></canvas>
+    <div class="glow-orb bg-gold-500 w-[440px] h-[440px] -top-36 -left-36"></div>
+    <div class="glow-orb bg-electric w-[420px] h-[420px] bottom-[-12%] -right-36"></div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[70] hidden glass-panel border-emerald-400/50 text-emerald-200 px-5 py-3.5 rounded-2xl text-sm font-medium flex items-center gap-2.5 shadow-2xl">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toast-text">Сабт шуд</span>
+    </div>
+
+    <!-- Top Persistent Bar -->
+    <header class="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 flex items-center justify-between gap-3 no-print">
+        <button type="button" onclick="goHome()" class="flex items-center gap-3 text-left group">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-electric flex items-center justify-center text-navyDeep shadow-lg shadow-gold-500/20">
+                <i data-lucide="flame" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <div class="font-serif text-lg sm:text-xl font-bold text-gold-gradient leading-tight">Фалсафаи Зардуштия</div>
+                <div class="text-[11px] text-slate-400">3D Тест • 10 квадрат (20 савол)</div>
+            </div>
+        </button>
+
+        <button type="button" onclick="openTeacherModal()"
+            class="px-4 py-2.5 rounded-xl glass-panel border-electric/50 text-electric hover:bg-electric/15 font-semibold text-xs sm:text-sm transition-all flex items-center gap-2 shadow-lg">
+            <i data-lucide="lock" class="w-4 h-4 text-gold-300"></i>
+            <span>Кабинет учителя</span>
+        </button>
+    </header>
+
+    <main class="relative z-10 flex-grow flex flex-col justify-center px-4 sm:px-6 lg:px-8 py-6 sm:py-10 max-w-7xl w-full mx-auto">
+
+        <!-- ================= 1. ЭКРАН ВВОДА ИМЕНИ (МГНОВЕННЫЙ СТАРТ) ================= -->
+        <section id="view-login" class="view-section active w-full max-w-xl mx-auto">
+            <div class="glass-panel rounded-3xl p-7 sm:p-10 relative overflow-hidden">
+                <div class="absolute -top-20 -right-20 w-48 h-48 bg-electric/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-gold-400 via-gold-500 to-electric flex items-center justify-center text-navyDeep shadow-xl shadow-gold-500/25">
+                        <i data-lucide="box" class="w-8 h-8"></i>
+                    </div>
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/5 border border-gold-500/35 text-gold-300 text-xs font-semibold mb-3">
+                        <span class="w-2 h-2 rounded-full bg-electric animate-pulse"></span>
+                        10 квадрати 3D • 20 савол аз Авесто ва Зардуштия
+                    </div>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-bold leading-tight mb-2">
+                        <span class="text-gold-gradient">Фалсафаи Зардуштия — 3D Тест</span>
+                    </h1>
+                    <p class="text-slate-400 text-sm">
+                        Номи худро ворид кунед — санҷиши 3D дарҳол оғоз мешавад!
+                    </p>
+                </div>
+
+                <div id="login-error" class="hidden mb-5 p-3.5 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs sm:text-sm flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span>Лутфан номи худро ворид кунед!</span>
+                </div>
+
+                <form onsubmit="startQuiz(event)" class="space-y-5">
+                    <div>
+                        <label for="student-name" class="block text-sm font-medium text-slate-200 mb-2">
+                            Ному насаб (ҳатмӣ)
+                        </label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-4 h-4 text-gold-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                            <input id="student-name" type="text" required autocomplete="name" placeholder="Масалан: Каримов Азиз"
+                                class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-navyDeep/80 border border-gold-500/35 text-white placeholder-slate-500 focus:outline-none focus:border-electric focus:ring-2 focus:ring-electric/30 transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="student-group" class="block text-sm font-medium text-slate-200 mb-2">
+                            Рамзи гурӯҳ (ихтиёрӣ)
+                        </label>
+                        <div class="relative">
+                            <i data-lucide="users" class="w-4 h-4 text-electric absolute left-4 top-1/2 -translate-y-1/2"></i>
+                            <input id="student-group" type="text" placeholder="Масалан: Фалсафа-201"
+                                class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-navyDeep/80 border border-gold-500/35 text-white placeholder-slate-500 focus:outline-none focus:border-electric focus:ring-2 focus:ring-electric/30 transition-all">
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-4 rounded-2xl bg-gradient-to-r from-gold-500 via-gold-400 to-electric text-navyDeep font-extrabold text-base tracking-wide shadow-xl shadow-gold-500/20 hover:shadow-electric/35 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="play" class="w-5 h-5"></i>
+                        Оғози 3D Тест
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ================= 2. ГЛАВНЫЙ ЭКРАН ТЕСТА — 10 3D-КВАДРАТОВ ================= -->
+        <section id="view-board" class="view-section w-full">
+            <!-- HUD -->
+            <div class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 mb-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-gold-400 to-electric flex items-center justify-center text-navyDeep shrink-0">
+                        <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div id="hud-name" class="text-base sm:text-lg font-bold text-white leading-tight"></div>
+                        <div id="hud-group" class="text-xs sm:text-sm text-electric font-medium"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 sm:gap-4 text-center">
+                    <div class="px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+                        <div class="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">Квадрат</div>
+                        <div id="hud-tiles" class="text-sm sm:text-lg font-bold text-gold-300">0/10</div>
+                    </div>
+                    <div class="px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+                        <div class="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">Савол</div>
+                        <div id="hud-questions" class="text-sm sm:text-lg font-bold text-electric">0/20</div>
+                    </div>
+                    <div class="px-3 py-2 rounded-xl bg-gold-500/15 border border-gold-500/35">
+                        <div class="text-[10px] sm:text-xs text-gold-200 uppercase tracking-wider">Хол</div>
+                        <div id="hud-score" class="text-sm sm:text-lg font-extrabold text-gold-300">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress -->
+            <div class="mb-7">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                    <span>Пешрафти санҷиши 3D</span>
+                    <span id="hud-progress-pct" class="text-gold-300 font-semibold">0%</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                    <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-gold-400 via-gold-500 to-electric transition-all duration-500" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <div class="text-center mb-6">
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white">Яке аз 10 квадрати 3D-ро пахш кунед</h2>
+                <p class="text-slate-400 text-xs sm:text-sm mt-1">Ҳар квадрат пас аз гардиш 2 савол аз файли Falsafai_Zardushtiya.pdf мекушояд</p>
+            </div>
+
+            <!-- 10 3D Tiles Grid -->
+            <div id="tiles-grid" class="tiles-perspective grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 pb-4"></div>
+        </section>
+
+        <!-- ================= 3. ЭКРАН РЕЗУЛЬТАТОВ ================= -->
+        <section id="view-result" class="view-section w-full max-w-2xl mx-auto">
+            <div class="glass-panel rounded-3xl p-8 sm:p-12 text-center border-gold-400/45 relative overflow-hidden">
+                <div class="w-20 h-20 rounded-full bg-gradient-to-br from-gold-400 to-electric flex items-center justify-center text-navyDeep mx-auto mb-6 shadow-xl shadow-gold-500/25">
+                    <i data-lucide="trophy" class="w-10 h-10"></i>
+                </div>
+
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white mb-2">Санҷиш ба анҷом расид!</h2>
+                <p id="res-student" class="text-electric font-semibold text-base sm:text-lg mb-8"></p>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
+                    <div class="p-4 rounded-2xl bg-white/5 border border-gold-500/25">
+                        <div class="text-xs text-slate-400 mb-1">Ҷавобҳои дуруст</div>
+                        <div id="res-score" class="text-2xl sm:text-3xl font-extrabold text-white">0 / 20</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white/5 border border-electric/30">
+                        <div class="text-xs text-slate-400 mb-1">Фоиз</div>
+                        <div id="res-percent" class="text-2xl sm:text-3xl font-extrabold text-electric">0%</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white/5 border border-gold-500/25 col-span-2 sm:col-span-1">
+                        <div class="text-xs text-slate-400 mb-1">Баҳо (2–5)</div>
+                        <div id="res-grade" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">5</div>
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-400 mb-8 flex items-center justify-center gap-1.5">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                    Натиҷа дар localStorage сабт шуд ва дар «Кабинет учителя» дастрас аст.
+                </p>
+
+                <div class="flex flex-wrap items-center justify-center gap-4">
+                    <button type="button" onclick="restartQuiz()"
+                        class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-gold-500 to-electric text-navyDeep font-bold text-sm sm:text-base shadow-lg hover:opacity-95 transition-all flex items-center gap-2">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        Аз нав гузаштан
+                    </button>
+                    <button type="button" onclick="openTeacherModal()"
+                        class="px-7 py-3.5 rounded-2xl glass-panel border-electric/45 text-electric font-semibold text-sm sm:text-base hover:bg-white/10 transition-all flex items-center gap-2">
+                        <i data-lucide="lock" class="w-4 h-4 text-gold-300"></i>
+                        Кабинет учителя
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 4. КАБИНЕТ УЧИТЕЛЯ (ЗАЩИЩЁН КОДОМ 2027) ================= -->
+        <section id="view-teacher" class="view-section w-full">
+            <header class="glass-panel rounded-3xl p-5 sm:p-6 mb-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-gold-gradient">Кабинет учителя</h2>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-semibold">
+                            Доступ открыт (код 2027)
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                        Натиҷаҳои донишҷӯён ва танзими 10 квадрати 3D (20 савол)
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 no-print">
+                    <button id="tab-results" type="button" onclick="switchTeacherTab('results')"
+                        class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-electric text-navyDeep font-bold text-sm flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        Результаты
+                    </button>
+                    <button id="tab-editor" type="button" onclick="switchTeacherTab('editor')"
+                        class="px-4 py-2.5 rounded-xl bg-white/5 border border-gold-500/35 text-gold-200 font-semibold text-sm hover:bg-white/10 flex items-center gap-2">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                        Редактор 3D (10/20)
+                    </button>
+                    <button type="button" onclick="logoutTeacher()"
+                        class="px-4 py-2.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 font-semibold text-sm hover:bg-red-500/25 flex items-center gap-2">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        Выйти
+                    </button>
+                </div>
+            </header>
+
+            <!-- Statistics -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 mb-7">
+                <div class="glass-panel rounded-2xl p-5 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gold-500/20 flex items-center justify-center text-gold-300">
+                        <i data-lucide="users" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Всего студентов</div>
+                        <div id="t-stat-count" class="text-2xl font-extrabold text-white">0</div>
+                    </div>
+                </div>
+                <div class="glass-panel rounded-2xl p-5 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-electric/20 flex items-center justify-center text-electric">
+                        <i data-lucide="percent" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Средний балл</div>
+                        <div id="t-stat-avg" class="text-2xl font-extrabold text-electric">0%</div>
+                    </div>
+                </div>
+                <div class="glass-panel rounded-2xl p-5 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <i data-lucide="award" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Лучший результат</div>
+                        <div id="t-stat-max" class="text-2xl font-extrabold text-emerald-400">0 / 20</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 1: Results Table -->
+            <div id="panel-results">
+                <div class="glass-panel rounded-2xl p-4 sm:p-5 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+                    <div class="relative flex-grow max-w-md">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                        <input id="t-search" oninput="renderTeacherTable()" type="text" placeholder="Поиск по имени или группе..."
+                            class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-navyDeep/80 border border-gold-500/25 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-electric">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="exportCSV()"
+                            class="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold hover:bg-emerald-500/25 flex items-center gap-1.5">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Экспорт CSV
+                        </button>
+                        <button type="button" onclick="window.print()"
+                            class="px-4 py-2.5 rounded-xl bg-electric/15 border border-electric/40 text-electric text-xs sm:text-sm font-semibold hover:bg-electric/25 flex items-center gap-1.5">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            Печать
+                        </button>
+                        <button type="button" onclick="clearResults()"
+                            class="px-4 py-2.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs sm:text-sm font-semibold hover:bg-red-500/25 flex items-center gap-1.5">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            Очистить
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-3xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-gold-500/20 bg-white/5 text-xs uppercase tracking-wider text-gold-300">
+                                    <th class="p-4">№</th>
+                                    <th class="p-4">Ному насаб</th>
+                                    <th class="p-4">Гурӯҳ</th>
+                                    <th class="p-4 text-center">Хол</th>
+                                    <th class="p-4 text-center">Фоиз</th>
+                                    <th class="p-4 text-center">Баҳо</th>
+                                    <th class="p-4">Сана</th>
+                                </tr>
+                            </thead>
+                            <tbody id="t-table-body" class="divide-y divide-white/5 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="t-empty" class="hidden p-12 text-center text-slate-400">
+                        <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3 text-slate-600"></i>
+                        <p>Ҳанӯз ягон натиҷа сабт нашудааст.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: 10 3D Squares / 20 Questions Editor -->
+            <div id="panel-editor" class="hidden space-y-5">
+                <div id="editor-squares-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= MODAL: ВХОД В КАБИНЕТ УЧИТЕЛЯ (КОД 2027) ================= -->
+    <div id="teacher-auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navyDeep/85 backdrop-blur-md">
+        <div class="modal-pop glass-panel w-full max-w-md rounded-3xl p-6 sm:p-8 border-electric/50">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-gold-500/20 border border-gold-400/40 flex items-center justify-center text-gold-300">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-serif text-2xl font-bold text-white leading-tight">Кабинет учителя</h3>
+                        <p class="text-xs text-slate-400">Введите код доступа</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeTeacherModal()" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="auth-error" class="hidden mb-4 p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                <span>Неверный код! Попробуйте ещё раз.</span>
+            </div>
+
+            <form onsubmit="verifyTeacherCode(event)" class="space-y-4">
+                <div>
+                    <label for="teacher-code-input" class="block text-sm font-medium text-slate-200 mb-2">
+                        Код входа
+                    </label>
+                    <input id="teacher-code-input" type="password" inputmode="numeric" autocomplete="off" placeholder="Введите год..." required
+                        class="w-full px-4 py-3.5 rounded-2xl bg-navyDeep/85 border border-gold-500/35 text-white text-center text-lg tracking-[0.35em] font-bold focus:outline-none focus:border-electric">
+                    <div class="text-xs text-slate-400 mt-2 text-center">
+                        <span class="text-gold-300 font-semibold">Подсказка: год</span>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-gold-500 to-electric text-navyDeep font-extrabold text-sm sm:text-base hover:opacity-95 transition-all">
+                    Войти
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: 2 ВОПРОСА ВНУТРИ 3D-КВАДРАТА ================= -->
+    <div id="question-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navyDeep/85 backdrop-blur-md">
+        <div class="modal-pop glass-panel w-full max-w-2xl rounded-3xl p-6 sm:p-8 border-electric/45 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <span id="modal-tile-badge" class="px-3.5 py-1 rounded-full bg-gold-500/20 border border-gold-400/50 text-gold-300 text-xs sm:text-sm font-bold">
+                        Квадрати 1
+                    </span>
+                    <span id="modal-sub-step" class="text-xs sm:text-sm text-electric font-medium">
+                        Саволи 1 аз 2
+                    </span>
+                </div>
+                <button type="button" onclick="closeQuestionModal()" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <h3 id="modal-question-text" class="font-serif text-xl sm:text-2xl md:text-3xl font-bold text-white leading-snug mb-6"></h3>
+            <div id="modal-options" class="space-y-3 mb-5"></div>
+            <div id="modal-feedback" class="hidden p-4 rounded-2xl text-sm mb-5 border"></div>
+
+            <button id="modal-next-btn" type="button" onclick="nextModalQuestion()"
+                class="hidden w-full py-3.5 rounded-2xl bg-gradient-to-r from-gold-500 to-electric text-navyDeep font-bold text-sm sm:text-base hover:opacity-95 transition-opacity">
+                Саволи дуюм
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: РЕДАКТОР ВОПРОСА В КАБИНЕТЕ ================= -->
+    <div id="edit-question-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navyDeep/85 backdrop-blur-md">
+        <div class="modal-pop glass-panel w-full max-w-xl rounded-3xl p-6 sm:p-7 border-gold-400/45 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
+                <div>
+                    <span id="edit-badge" class="text-xs font-bold uppercase tracking-wider text-gold-300">Квадрат 1</span>
+                    <h3 id="edit-title" class="font-serif text-2xl font-bold text-white">Редактировать вопрос</h3>
+                </div>
+                <button type="button" onclick="closeEditModal()" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveEditedQuestion(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Матни савол</label>
+                    <textarea id="edit-q-text" rows="2" required
+                        class="w-full p-3 rounded-xl bg-navyDeep/85 border border-gold-500/30 text-sm text-white focus:outline-none focus:border-electric"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input id="edit-opt-0" type="text" required placeholder="Вариант A" class="px-3 py-2.5 rounded-xl bg-navyDeep/85 border border-white/15 text-sm text-white">
+                    <input id="edit-opt-1" type="text" required placeholder="Вариант B" class="px-3 py-2.5 rounded-xl bg-navyDeep/85 border border-white/15 text-sm text-white">
+                    <input id="edit-opt-2" type="text" required placeholder="Вариант C" class="px-3 py-2.5 rounded-xl bg-navyDeep/85 border border-white/15 text-sm text-white">
+                    <input id="edit-opt-3" type="text" required placeholder="Вариант D" class="px-3 py-2.5 rounded-xl bg-navyDeep/85 border border-white/15 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-emerald-300 mb-1.5">Ҷавоби дуруст</label>
+                    <select id="edit-correct" class="w-full px-3 py-2.5 rounded-xl bg-navyDeep/85 border border-emerald-400/35 text-sm text-white">
+                        <option value="0">Вариант A</option>
+                        <option value="1">Вариант B</option>
+                        <option value="2">Вариант C</option>
+                        <option value="3">Вариант D</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="px-5 py-2.5 rounded-xl bg-white/10 text-slate-200 text-sm font-semibold">Отмена</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-electric text-navyDeep text-sm font-bold">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const TEACHER_CODE = '2027';
+        const RESULTS_KEY = 'zardushtiya_3d_results_v1';
+        const BANK_KEY = 'zardushtiya_3d_bank_v1';
+
+        const defaultTilesData = [
+            {
+                id: 1,
+                questions: [
+                    { q: 'Зардушт дар фосилаи кадом асрҳо зиндагӣ кардааст?', options: ['Асрҳои XV–X то мелод', 'Асрҳои V–I то мелод', 'Асрҳои III–VII мелодӣ', 'Асрҳои X–XII мелодӣ'], correct: 0 },
+                    { q: 'Зодгоҳи Зардушт мувофиқи сарчашмаҳои авестоӣ дар куҷо буд?', options: ['Форс ва Мод', 'Хоразм ва Бохтар (Осиёи Марказӣ)', 'Бобул ва Ошур', 'Юнон ва Миср'], correct: 1 }
+                ]
+            },
+            {
+                id: 2,
+                questions: [
+                    { q: 'Зардушт ба кадом хонавода тааллуқ дошт?', options: ['Ҳахоманиш', 'Сосон', 'Спитама', 'Ашкон'], correct: 2 },
+                    { q: 'Дар чандсолагӣ ба Зардушт аввалин ваҳй аз ҷониби Аҳура Маздо нозил шуд?', options: ['20-солагӣ', '30-солагӣ', '40-солагӣ', '50-солагӣ'], correct: 1 }
+                ]
+            },
+            {
+                id: 3,
+                questions: [
+                    { q: 'Кадом шоҳ дар Бохтар дини Зардуштро пазируфт?', options: ['Куруши Кабир', 'Дорои I', 'Виштосп (Гуштосп)', 'Хусрави Анушервон'], correct: 2 },
+                    { q: 'Номи паҳлавии «Авесто» (Апастак) чӣ маъно дорад?', options: ['«Асос» ё «Дониш»', '«Оташи муқаддас»', '«Қонуни подшоҳ»', '«Нури осмонӣ»'], correct: 0 }
+                ]
+            },
+            {
+                id: 4,
+                questions: [
+                    { q: 'Нусхаи пурраи «Авесто»-и давраи Ҳахоманишиён дар рӯи чанд пӯсти гов буд?', options: ['3 ҳазор', '7 ҳазор', '12 ҳазор', '21 ҳазор'], correct: 2 },
+                    { q: 'Дар давраи Сосониён «Авесто» аз чанд китоб (наск) иборат буд?', options: ['12 наск', '17 наск', '21 наск', '30 наск'], correct: 2 }
+                ]
+            },
+            {
+                id: 5,
+                questions: [
+                    { q: '«Готҳо»-и Зардушт аз чанд суруд иборатанд?', options: ['12 суруд', '17 суруд', '21 суруд', '33 суруд'], correct: 1 },
+                    { q: 'Кадом бахши «Авесто» қонунномаи зидди девон буда, масъалаҳои ҳуқуқӣ ва тибро дар бар мегирад?', options: ['«Ясно»', '«Виспарад»', '«Яштҳо»', '«Вандидод»'], correct: 3 }
+                ]
+            },
+            {
+                id: 6,
+                questions: [
+                    { q: 'Дар фалсафаи зардуштия Рӯҳи Муқаддас ва Рӯҳи Пасида чӣ ном доранд?', options: ['Спента Майню ва Ангра Майню', 'Менуг ва Гетӣ', 'Ваҳу Мана ва Амеретат', 'Зурвон ва Фарашокирд'], correct: 0 },
+                    { q: 'Дар зардуштия кадом ду олам фарқ карда мешаванд?', options: ['Биҳишт ва Дӯзах', 'Менуг ва Гетӣ', 'Аша ва Друҷ', 'Рӯз ва Шаб'], correct: 1 }
+                ]
+            },
+            {
+                id: 7,
+                questions: [
+                    { q: 'Чанд Амшоспанд якҷо бо Аҳура Маздо ҳафтгонаи муқаддасро ташкил медиҳанд?', options: ['4 Амшоспанд', '5 Амшоспанд', '6 Амшоспанд', '7 Амшоспанд'], correct: 2 },
+                    { q: 'Кадом Амшоспанд муҳофизи оташу рӯшноӣ ва ростии олӣ аст?', options: ['Ваҳу Мана (Баҳман)', 'Аша Ваҳишта (Урдибиҳишт)', 'Ҳаурватат (Хурдод)', 'Спента Армайтӣ (Сипандармаз)'], correct: 1 }
+                ]
+            },
+            {
+                id: 8,
+                questions: [
+                    { q: '«Зурвони Дареғохвадата» мувофиқи «Бундаҳишн» чанд солро дар бар мегирад?', options: ['3 ҳазор сол', '6 ҳазор сол', '12 ҳазор сол', '100 ҳазор сол'], correct: 2 },
+                    { q: 'Анҷоми таърих ва бозсозии поки ниҳоии олам чӣ номида мешавад?', options: ['Фарашокирд', 'Вандидод', 'Виспарад', 'Гетӣ'], correct: 0 }
+                ]
+            },
+            {
+                id: 9,
+                questions: [
+                    { q: 'Сегонаи ахлоқии зардуштия («Ҳумата, Ҳухта, Ҳваршта») чиро ифода мекунад?', options: ['«Об, хок, оташ»', '«Пиндори нек, Гуфтори нек, Кирдори нек»', '«Менуг, Гетӣ, Фарашокирд»', '«Хирад, қудрат, сарват»'], correct: 1 },
+                    { q: 'Пули доварӣ пас аз марг дар зардуштия чӣ ном дорад?', options: ['Сирот', 'Зурвон', 'Чинват', 'Аша'], correct: 2 }
+                ]
+            },
+            {
+                id: 10,
+                questions: [
+                    { q: 'Бунёдгузори «фалсафаи ишроқ» кист?', options: ['Ибни Сино', 'Шаҳобуддини Суҳравардӣ', 'Абунасри Форобӣ', 'Муҳаммади Ғаззолӣ'], correct: 1 },
+                    { q: 'Фридрих Нитсше бузургтарин асари худро ба Зардушт бахшида, чӣ номгузорӣ кард?', options: ['«Фалсафаи нур»', '«Чунин гуфт Зардушт»', '«Роҳи ростӣ»', '«Асри хирад»'], correct: 1 }
+                ]
+            }
+        ];
+
+        if (!localStorage.getItem(BANK_KEY)) {
+            localStorage.setItem(BANK_KEY, JSON.stringify(defaultTilesData));
+        }
+
+        let tilesData = JSON.parse(localStorage.getItem(BANK_KEY) || '[]');
+        let teacherUnlocked = false;
+        let previousView = 'view-login';
+        let student = { name: '', group: '' };
+        let tileState = [];
+        let activeTileIdx = null;
+        let activeSubIdx = 0;
+        let modalLocked = false;
+        let editingSquareIdx = null;
+        let editingQuestionIdx = null;
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function goHome() {
+            if (teacherUnlocked) {
+                teacherUnlocked = false;
+            }
+            showView('view-login');
+        }
+
+        // ---------------- QUIZ FLOW ----------------
+        function startQuiz(e) {
+            e.preventDefault();
+            const nameVal = document.getElementById('student-name').value.trim();
+            const groupVal = document.getElementById('student-group').value.trim() || '—';
+            const err = document.getElementById('login-error');
+
+            if (!nameVal) {
+                err.classList.remove('hidden');
+                return;
+            }
+            err.classList.add('hidden');
+
+            tilesData = JSON.parse(localStorage.getItem(BANK_KEY) || '[]');
+            student = { name: nameVal, group: groupVal };
+            tileState = tilesData.map(() => ({ done: false, score: 0, answered: [false, false] }));
+
+            document.getElementById('hud-name').textContent = student.name;
+            document.getElementById('hud-group').textContent = 'Гурӯҳ: ' + student.group;
+
+            renderBoard();
+            showView('view-board');
+        }
+
+        function renderBoard() {
+            const doneCount = tileState.filter(t => t.done).length;
+            const totalAnswered = tileState.reduce((sum, t) => sum + (t.answered[0] ? 1 : 0) + (t.answered[1] ? 1 : 0), 0);
+            const totalScore = tileState.reduce((sum, t) => sum + t.score, 0);
+            const pct = Math.round((totalAnswered / 20) * 100);
+
+            document.getElementById('hud-tiles').textContent = `${doneCount}/10`;
+            document.getElementById('hud-questions').textContent = `${totalAnswered}/20`;
+            document.getElementById('hud-score').textContent = totalScore;
+            document.getElementById('hud-progress-pct').textContent = `${pct}%`;
+            document.getElementById('hud-progress-bar').style.width = `${pct}%`;
+
+            const grid = document.getElementById('tiles-grid');
+            grid.innerHTML = tilesData.map((tile, idx) => {
+                const st = tileState[idx];
+                let stateClass = '';
+                let badgeHtml = `<span class="text-[11px] uppercase tracking-widest text-electric font-semibold">2 савол</span>`;
+
+                if (st.done) {
+                    if (st.score === 2) stateClass = 'tile-done tile-perfect';
+                    else if (st.score === 1) stateClass = 'tile-done tile-partial';
+                    else stateClass = 'tile-done tile-zero';
+
+                    badgeHtml = `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/35 text-white text-xs font-bold">
+                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                            ${st.score}/2
+                        </span>`;
+                }
+
+                return `
+                    <button type="button" id="tile-wrap-${idx}" onclick="flipAndOpenTile(${idx})"
+                        class="tile-3d-wrap ${stateClass} w-full text-center select-none focus:outline-none">
+                        <div class="tile-3d-inner">
+                            <div class="tile-face tile-front p-5 flex flex-col items-center justify-center gap-2">
+                                <span class="font-serif text-4xl sm:text-5xl font-bold ${st.done ? 'text-white' : 'text-gold-300'}">${tile.id}</span>
+                                ${badgeHtml}
+                            </div>
+                            <div class="tile-face tile-back p-5 flex flex-col items-center justify-center gap-2">
+                                <i data-lucide="sparkles" class="w-7 h-7 text-electric"></i>
+                                <span class="text-xs font-bold text-white uppercase tracking-wider">Кушода шуд</span>
+                            </div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function flipAndOpenTile(idx) {
+            if (tileState[idx].done) return;
+            const wrap = document.getElementById(`tile-wrap-${idx}`);
+            if (wrap) wrap.classList.add('is-flipped');
+
+            setTimeout(() => {
+                activeTileIdx = idx;
+                activeSubIdx = tileState[idx].answered[0] ? 1 : 0;
+                document.getElementById('question-modal').classList.remove('hidden');
+                renderModalQuestion();
+            }, 340);
+        }
+
+        function closeQuestionModal() {
+            document.getElementById('question-modal').classList.add('hidden');
+            renderBoard();
+        }
+
+        function renderModalQuestion() {
+            modalLocked = false;
+            const tile = tilesData[activeTileIdx];
+            const qObj = tile.questions[activeSubIdx];
+
+            document.getElementById('modal-tile-badge').textContent = `Квадрати ${tile.id}`;
+            document.getElementById('modal-sub-step').textContent = `Саволи ${activeSubIdx + 1} аз 2`;
+            document.getElementById('modal-question-text').textContent = qObj.q;
+            document.getElementById('modal-feedback').classList.add('hidden');
+            document.getElementById('modal-next-btn').classList.add('hidden');
+
+            const opts = document.getElementById('modal-options');
+            opts.innerHTML = '';
+            qObj.options.forEach((optText, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left p-4 rounded-2xl bg-white/5 border border-gold-500/25 text-slate-100 hover:border-electric hover:bg-electric/10 transition-all text-sm sm:text-base font-medium';
+                btn.textContent = `${String.fromCharCode(65 + i)}) ${optText}`;
+                btn.onclick = () => selectOption(i, btn);
+                opts.appendChild(btn);
+            });
+        }
+
+        function selectOption(chosenIdx, btn) {
+            if (modalLocked) return;
+            modalLocked = true;
+
+            const qObj = tilesData[activeTileIdx].questions[activeSubIdx];
+            const allBtns = document.getElementById('modal-options').querySelectorAll('button');
+            const fb = document.getElementById('modal-feedback');
+
+            tileState[activeTileIdx].answered[activeSubIdx] = true;
+
+            if (chosenIdx === qObj.correct) {
+                tileState[activeTileIdx].score++;
+                btn.classList.add('border-emerald-400', 'bg-emerald-500/25', 'text-emerald-100');
+                fb.className = 'p-4 rounded-2xl text-sm mb-5 border border-emerald-400/50 bg-emerald-500/15 text-emerald-200 font-medium';
+                fb.textContent = 'Ҷавоби дуруст!';
+            } else {
+                btn.classList.add('border-red-400', 'bg-red-500/25', 'text-red-100');
+                allBtns[qObj.correct].classList.add('border-emerald-400', 'bg-emerald-500/25', 'text-emerald-100');
+                fb.className = 'p-4 rounded-2xl text-sm mb-5 border border-red-400/50 bg-red-500/15 text-red-200 font-medium';
+                fb.textContent = `Нодуруст! Ҷавоби дуруст: «${qObj.options[qObj.correct]}»`;
+            }
+
+            const nextBtn = document.getElementById('modal-next-btn');
+            nextBtn.textContent = activeSubIdx === 0 ? 'Саволи дуюм' : 'Анҷоми квадрат';
+            nextBtn.classList.remove('hidden');
+            renderBoard();
+        }
+
+        function nextModalQuestion() {
+            if (activeSubIdx === 0) {
+                activeSubIdx = 1;
+                renderModalQuestion();
+            } else {
+                tileState[activeTileIdx].done = true;
+                document.getElementById('question-modal').classList.add('hidden');
+                renderBoard();
+
+                if (tileState.every(t => t.done)) {
+                    setTimeout(finishQuiz, 380);
+                }
+            }
+        }
+
+        function calcGrade(pct) {
+            if (pct >= 90) return { num: 5, label: '5 (Аъло)', cls: 'text-emerald-400' };
+            if (pct >= 75) return { num: 4, label: '4 (Хуб)', cls: 'text-electric' };
+            if (pct >= 60) return { num: 3, label: '3 (Қаноатбахш)', cls: 'text-gold-300' };
+            return { num: 2, label: '2 (Ғайриқаноатбахш)', cls: 'text-red-400' };
+        }
+
+        function finishQuiz() {
+            const totalScore = tileState.reduce((sum, t) => sum + t.score, 0);
+            const pct = Math.round((totalScore / 20) * 100);
+            const grade = calcGrade(pct);
+            const timestamp = new Date().toLocaleString('tg-TJ', { dateStyle: 'medium', timeStyle: 'short' });
+
+            const record = {
+                name: student.name,
+                group: student.group,
+                score: totalScore,
+                total: 20,
+                percent: pct,
+                grade: grade.num,
+                gradeLabel: grade.label,
+                timestamp
+            };
+
+            const existing = JSON.parse(localStorage.getItem(RESULTS_KEY) || '[]');
+            existing.unshift(record);
+            localStorage.setItem(RESULTS_KEY, JSON.stringify(existing));
+
+            document.getElementById('res-student').textContent = `${record.name} • ${record.group}`;
+            document.getElementById('res-score').textContent = `${record.score} / 20`;
+            document.getElementById('res-percent').textContent = `${record.percent}%`;
+            const gEl = document.getElementById('res-grade');
+            gEl.textContent = grade.label;
+            gEl.className = `text-2xl sm:text-3xl font-extrabold ${grade.cls}`;
+
+            showView('view-result');
+        }
+
+        function restartQuiz() {
+            document.getElementById('student-name').value = '';
+            document.getElementById('student-group').value = '';
+            showView('view-login');
+        }
+
+        // ---------------- TEACHER ACCESS (STRICT CODE 2027) ----------------
+        function openTeacherModal() {
+            if (teacherUnlocked) {
+                openTeacherDashboard();
+                return;
+            }
+            const active = document.querySelector('.view-section.active');
+            if (active) previousView = active.id;
+
+            document.getElementById('auth-error').classList.add('hidden');
+            document.getElementById('teacher-code-input').value = '';
+            document.getElementById('teacher-auth-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('teacher-code-input').focus(), 80);
+            lucide.createIcons();
+        }
+
+        function closeTeacherModal() {
+            document.getElementById('teacher-auth-modal').classList.add('hidden');
+        }
+
+        function quickCheck2027() {
+            document.getElementById('teacher-code-input').value = TEACHER_CODE;
+            document.getElementById('auth-error').classList.add('hidden');
+        }
+
+        function verifyTeacherCode(e) {
+            e.preventDefault();
+            const entered = document.getElementById('teacher-code-input').value.trim();
+            if (entered !== TEACHER_CODE) {
+                document.getElementById('auth-error').classList.remove('hidden');
+                return;
+            }
+            teacherUnlocked = true;
+            closeTeacherModal();
+            openTeacherDashboard();
+            showToast('Доступ в Кабинет учителя открыт');
+        }
+
+        function openTeacherDashboard() {
+            if (!teacherUnlocked) return;
+            switchTeacherTab('results');
+            renderTeacherTable();
+            renderEditorGrid();
+            showView('view-teacher');
+        }
+
+        function logoutTeacher() {
+            teacherUnlocked = false;
+            showView(previousView === 'view-teacher' ? 'view-login' : previousView);
+            showToast('Вы вышли из кабинета учителя');
+        }
+
+        function switchTeacherTab(tab) {
+            const pRes = document.getElementById('panel-results');
+            const pEd = document.getElementById('panel-editor');
+            const bRes = document.getElementById('tab-results');
+            const bEd = document.getElementById('tab-editor');
+
+            if (tab === 'results') {
+                pRes.classList.remove('hidden');
+                pEd.classList.add('hidden');
+                bRes.className = 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-electric text-navyDeep font-bold text-sm flex items-center gap-2';
+                bEd.className = 'px-4 py-2.5 rounded-xl bg-white/5 border border-gold-500/35 text-gold-200 font-semibold text-sm hover:bg-white/10 flex items-center gap-2';
+            } else {
+                pRes.classList.add('hidden');
+                pEd.classList.remove('hidden');
+                bEd.className = 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-electric text-navyDeep font-bold text-sm flex items-center gap-2';
+                bRes.className = 'px-4 py-2.5 rounded-xl bg-white/5 border border-gold-500/35 text-gold-200 font-semibold text-sm hover:bg-white/10 flex items-center gap-2';
+            }
+            lucide.createIcons();
+        }
+
+        function renderTeacherTable() {
+            const all = JSON.parse(localStorage.getItem(RESULTS_KEY) || '[]');
+            const q = (document.getElementById('t-search').value || '').toLowerCase().trim();
+            const filtered = all.filter(r =>
+                (r.name || '').toLowerCase().includes(q) || (r.group || '').toLowerCase().includes(q)
+            );
+
+            document.getElementById('t-stat-count').textContent = all.length;
+            if (all.length > 0) {
+                const avg = Math.round(all.reduce((s, r) => s + Number(r.percent || 0), 0) / all.length);
+                const max = Math.max(...all.map(r => Number(r.score || 0)));
+                document.getElementById('t-stat-avg').textContent = `${avg}%`;
+                document.getElementById('t-stat-max').textContent = `${max} / 20`;
+            } else {
+                document.getElementById('t-stat-avg').textContent = '0%';
+                document.getElementById('t-stat-max').textContent = '0 / 20';
+            }
+
+            const tbody = document.getElementById('t-table-body');
+            const empty = document.getElementById('t-empty');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map((r, i) => `
+                <tr class="hover:bg-white/5 transition-colors">
+                    <td class="p-4 text-slate-400">${i + 1}</td>
+                    <td class="p-4 font-semibold text-white">${r.name}</td>
+                    <td class="p-4 text-electric font-medium">${r.group}</td>
+                    <td class="p-4 text-center font-bold text-white">${r.score}/${r.total}</td>
+                    <td class="p-4 text-center text-gold-300 font-semibold">${r.percent}%</td>
+                    <td class="p-4 text-center"><span class="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-white">${r.gradeLabel || r.grade}</span></td>
+                    <td class="p-4 text-slate-400 text-xs">${r.timestamp}</td>
+                </tr>
+            `).join('');
+        }
+
+        function exportCSV() {
+            const all = JSON.parse(localStorage.getItem(RESULTS_KEY) || '[]');
+            if (all.length === 0) return showToast('Нет данных для экспорта');
+            let csv = '\uFEFF№,Ному насаб,Гурӯҳ,Хол,Фоиз,Баҳо,Сана\n';
+            all.forEach((r, i) => {
+                csv += `${i + 1},"${r.name}","${r.group}",${r.score}/${r.total},${r.percent}%,"${r.gradeLabel || r.grade}","${r.timestamp}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'falsafai_zardushtiya_3d_results.csv';
+            a.click();
+            showToast('CSV скачан');
+        }
+
+        function clearResults() {
+            localStorage.setItem(RESULTS_KEY, JSON.stringify([]));
+            renderTeacherTable();
+            showToast('Результаты очищены');
+        }
+
+        // ---------------- 10 3D-SQUARES / 20 QUESTIONS EDITOR ----------------
+        function renderEditorGrid() {
+            const bank = JSON.parse(localStorage.getItem(BANK_KEY) || '[]');
+            const grid = document.getElementById('editor-squares-grid');
+
+            grid.innerHTML = bank.map((sq, sIdx) => `
+                <div class="glass-panel rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400/45 text-gold-300 text-xs font-extrabold">
+                            Квадрати 3D №${sq.id}
+                        </span>
+                        <span class="text-xs text-electric font-semibold">2 савол</span>
+                    </div>
+                    ${sq.questions.map((q, qIdx) => `
+                        <div class="p-3 rounded-xl bg-navyDeep/70 border border-white/10 flex items-start justify-between gap-3">
+                            <div class="text-xs sm:text-sm text-slate-200">
+                                <span class="text-gold-300 font-bold mr-1">С${qIdx + 1}:</span>${q.q}
+                                <div class="text-[11px] text-emerald-400 mt-1">Ҷавоб: ${q.options[q.correct]}</div>
+                            </div>
+                            <button type="button" onclick="openEditModal(${sIdx}, ${qIdx})"
+                                class="p-2 rounded-lg bg-electric/15 border border-electric/35 text-electric hover:bg-electric/25 shrink-0">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openEditModal(sIdx, qIdx) {
+            if (!teacherUnlocked) return;
+            editingSquareIdx = sIdx;
+            editingQuestionIdx = qIdx;
+            const bank = JSON.parse(localStorage.getItem(BANK_KEY) || '[]');
+            const qObj = bank[sIdx].questions[qIdx];
+
+            document.getElementById('edit-badge').textContent = `Квадрати 3D №${bank[sIdx].id}`;
+            document.getElementById('edit-title').textContent = `Саволи ${qIdx + 1}`;
+            document.getElementById('edit-q-text').value = qObj.q;
+            document.getElementById('edit-opt-0').value = qObj.options[0] || '';
+            document.getElementById('edit-opt-1').value = qObj.options[1] || '';
+            document.getElementById('edit-opt-2').value = qObj.options[2] || '';
+            document.getElementById('edit-opt-3').value = qObj.options[3] || '';
+            document.getElementById('edit-correct').value = String(qObj.correct);
+
+            document.getElementById('edit-question-modal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-question-modal').classList.add('hidden');
+        }
+
+        function saveEditedQuestion(e) {
+            e.preventDefault();
+            const bank = JSON.parse(localStorage.getItem(BANK_KEY) || '[]');
+            bank[editingSquareIdx].questions[editingQuestionIdx] = {
+                q: document.getElementById('edit-q-text').value.trim(),
+                options: [
+                    document.getElementById('edit-opt-0').value.trim(),
+                    document.getElementById('edit-opt-1').value.trim(),
+                    document.getElementById('edit-opt-2').value.trim(),
+                    document.getElementById('edit-opt-3').value.trim()
+                ],
+                correct: Number(document.getElementById('edit-correct').value)
+            };
+            localStorage.setItem(BANK_KEY, JSON.stringify(bank));
+            tilesData = bank;
+            closeEditModal();
+            renderEditorGrid();
+            showToast('Савол навсозӣ шуд');
+        }
+
+        // ---------------- PARTICLES ----------------
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        for (let i = 0; i < 36; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 1.8 + 0.6,
+                vx: (Math.random() - 0.5) * 0.22,
+                vy: (Math.random() - 0.5) * 0.22 - 0.06,
+                color: i % 2 === 0 ? 'rgba(212, 175, 55, 0.45)' : 'rgba(0, 168, 255, 0.42)'
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.y < -10) p.y = canvas.height + 10;
+                if (p.x < -10) p.x = canvas.width + 10;
+                if (p.x > canvas.width + 10) p.x = -10;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+            });
+            requestAnimationFrame(animate);
+        }
+        window.onload = animate;
+    </script>
+</body>
+</html>
